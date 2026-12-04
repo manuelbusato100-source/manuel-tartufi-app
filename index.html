@@ -1302,7 +1302,17 @@ const HDR_CREDITI = ['ID','Data','Cliente','Totale €','Tipo','Note','Stato','D
 // Header colonne nel foglio Google Sheets
 const SHEET_HEADERS = ['ID','Tipo','Data','Prodotto/Varietà','Cliente/Fornitore','Totale €','Fatturato','N° Fattura','Kg/Qtà','Extra JSON','DELETED'];
 
-let gMovimenti = JSON.parse(localStorage.getItem('mt_movimenti') || '[]');
+// Se lo stesso movimento (stesso ID) compare piu' volte (es. riga duplicata nel foglio), ne tiene una sola
+function dedupeMov(arr){
+  const visti = new Set();
+  return (arr || []).filter(m => {
+    const k = String(m && m.id);
+    if (visti.has(k)) return false;
+    visti.add(k);
+    return true;
+  });
+}
+let gMovimenti = dedupeMov(JSON.parse(localStorage.getItem('mt_movimenti') || '[]'));
 let gTabNow = 'vendita';
 let gSyncStatus = 'idle'; // idle | syncing | ok | error | offline
 
@@ -1402,7 +1412,7 @@ async function sheetsLoadAll() {
         };
       });
     setSyncStatus('ok', 'Sincronizzato');
-    return movs;
+    return dedupeMov(movs);
   } catch(e) {
     if (e.message === 'OFFLINE') {
       setSyncStatus('offline', 'Offline — dati locali');
